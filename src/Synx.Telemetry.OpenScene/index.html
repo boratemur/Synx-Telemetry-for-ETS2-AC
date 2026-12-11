@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Open Scene</title>
+    <!-- CSS dosyamızı bağlıyoruz -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="splash-screen">
+      <!-- Arka plandaki WebGL Animasyonu -->
+      <canvas id="webgl-canvas"></canvas>
+    
+      <!-- Üst Katman (Motto ve Logo) -->
+      <div class="overlay">
+        <h1 class="motto">detect. connect. drive.</h1>
+        
+        <!-- İp ve Logo Konteyneri -->
+        <div class="logo-wrapper">
+          
+       
+          <img src="logo.svg" alt="Logo" class="logo">
+        </div>
+      </div>
+    </div>
+
+    <!-- JavaScript dosyamızı bağlıyoruz (En altta olması önemlidir) -->
+    <script src="script.js"></script>
+</body>
+</html>

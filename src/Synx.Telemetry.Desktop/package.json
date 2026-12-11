@@ -1,0 +1,52 @@
+{
+  "name": "synx-telemetry-desktop",
+  "version": "1.1.2",
+  "private": true,
+  "license": "MIT",
+  "description": "Synx Telemetry Dashboard'u bagimsiz bir Windows masaustu penceresinde calistiran Electron sarmalayicisi",
+  "author": "Bora Temur",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^44.3.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.synx.telemetry.desktop",
+    "productName": "Synx Telemetry",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "connect-overlay-preload.js",
+      "package.json",
+      "build/icon.ico",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      { "from": "vendor/scs-telemetry.dll", "to": "vendor/scs-telemetry.dll" },
+      { "from": "../Synx.Telemetry.Backend/bin/Release/net8.0-windows10.0.19041.0/win-x64/publish/Synx.Telemetry.Backend.exe", "to": "backend/Synx.Telemetry.Backend.exe" }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "include": "installer.nsh",
+      "license": "installer-notes.txt"
+    }
+  }
+}

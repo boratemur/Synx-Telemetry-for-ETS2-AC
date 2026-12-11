@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- net8.0-windows10.0.19041.0: SADECE net8.0 degil, "windows10.x" etiketli TFM -
+         bu, .NET SDK'nin kendi Windows Runtime (WinRT) projeksiyonlarini (Windows.Media.Control
+         / GSMTC dahil) HICBIR NuGet paketi INDIRMEDEN acar (asagidaki "sifir bagimlilik"
+         notuna bkz. - bu TFM degisikligi o ilkeyi bozmaz, cunku projeksiyonlar SDK'nin
+         kendisiyle gelir). Native AOT uyumlulugu ayri bir sinama projesiyle dogrulandi. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <RootNamespace>Synx.Telemetry.Backend</RootNamespace>
+    <AssemblyName>Synx.Telemetry.Backend</AssemblyName>
+
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Native AOT -->
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EventSourceSupport>false</EventSourceSupport>
+    <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <AutoreleasePoolSupport>false</AutoreleasePoolSupport>
+    <StackTraceSupport>false</StackTraceSupport>
+
+    <!-- Bu servis sadece Windows'ta calisir (oyun paylasimli bellegi + AC/ETS2 her ikisi de Windows uygulamasi) -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <SelfContained>true</SelfContained>
+
+    <!-- Sabit 16.6ms dongude GC duraklamalarini en aza indirmek icin Server GC + concurrent kapali -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <!--
+    Bilincli olarak SIFIR NuGet bagimliligi:
+    - MemoryMappedFile          -> System.IO.MemoryMappedFiles (BCL)
+    - WebSocket sunucusu        -> System.Net.HttpListener + System.Net.WebSockets (BCL)
+    - JSON serilestirme         -> System.Text.Json + kaynak-uretimli context (BCL, reflection-free)
+    - Medya oturumu kontrolu    -> Windows.Media.Control (GSMTC) - NuGet DEGIL, TargetFramework'un
+                                   "windows10.x" etiketiyle SDK'nin kendi WinRT projeksiyonu (bkz. Media/MediaSessionController)
+    Bu sayede PublishAot=true ile trimleme/AOT uyarisi olmadan, minimum boyutta,
+    hizli acilan tek bir .exe elde ediyoruz.
+  -->
+
+  <!--
+    Dashboard'un statik dosyalari (index.html/app.js/style.css)
+    EXE'NIN ICINE gomulur (embedded resource) - boylece tek .exe, ayri bir Dashboard
+    klasoru tasimaya GEREK KALMADAN hem WebSocket'i hem dashboard'u AYNI portta
+    servis edebilir (bkz. Networking/StaticFileServer.cs, Program.cs banner'i).
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Synx.Telemetry.Dashboard\index.html" LogicalName="wwwroot.index.html" />
+    <EmbeddedResource Include="..\Synx.Telemetry.Dashboard\app.js" LogicalName="wwwroot.app.js" />
+    <EmbeddedResource Include="..\Synx.Telemetry.Dashboard\style.css" LogicalName="wwwroot.style.css" />
+    <EmbeddedResource Include="..\Synx.Telemetry.Dashboard\assets\logo.svg" LogicalName="wwwroot.assets.logo.svg" />
+    <EmbeddedResource Include="..\Synx.Telemetry.Dashboard\assets\favicon.ico" LogicalName="wwwroot.assets.favicon.ico" />
+    <EmbeddedResource Include="..\Synx.Telemetry.Dashboard\assets\synx-intro.js" LogicalName="wwwroot.assets.synx-intro.js" />
+  </ItemGroup>
+
+  <!--
+    ETS2 dunya haritasi backend'den SERVIS EDILMEZ: dashboard (app.js), Unicor-p/
+    SCS_Map_Tiles (GitHub'da barindirilan, acik/bakimli bir topluluk projesi)
+    karolarini DOGRUDAN taraytciDan ceker - AC'nin map.png'sinin aksine backend'in
+    hicbir rolu yok (bkz. app.js ETS2_MAP sabiti). Daha once burada yerel/uretilmis
+    bir karo seti (ts-map araciyla) denendi ama her kullanicinin kendi ETS2
+    kurulumunda bu araci calistirmasini gerektirdigi icin terk edildi.
+  -->
+
+</Project>

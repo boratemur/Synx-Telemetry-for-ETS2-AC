@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synx Telemetry — By Bora Temur</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="alternate icon" href="assets/favicon.ico">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="shell" id="shell">
+  <div class="synx-intro-overlay" id="synxIntro"></div>
+  <div class="ambient"></div>
+  <div class="grid-layer"></div>
+  <div class="drift-layer"></div>
+
+  <div class="inner">
+
+    <div class="leds" id="leds"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <img class="brand-logo" src="assets/logo.svg" alt="Synx" width="22" height="22">
+        <span class="mode-title" data-t="simLabel">Assetto Corsa</span>
+        <div class="subtabs" id="subtabs"></div>
+      </div>
+      <div class="topbar-right">
+        <span class="meta" data-t="vehicleName">—</span>
+        <button class="status" id="status" type="button" title="Bağlantıyı yeniden dene">
+          <span class="status-dot"></span>
+          <span class="status-text" id="statusText">Connecting…</span>
+          <span class="status-rate" id="statusRate"></span>
+        </button>
+        <span class="meta meta-strong" data-t="clock">--:--</span>
+      </div>
+    </header>
+
+    <main class="stage">
+
+      <!-- ============ AC · DRIVE ============ -->
+      <section class="panel panel-drive" data-mode="ac-drive">
+        <div class="col">
+          <div class="card glass">
+            <div class="label-row">
+              <span class="label"><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M9 18V5l12-2v13"/></svg>Now playing</span>
+              <span class="label" data-t="mediaApp">—</span>
+            </div>
+            <div class="np">
+              <div class="np-art" data-art="mediaArt"></div>
+              <div class="np-meta">
+                <div class="np-title" data-t="trackTitle">No media session</div>
+                <div class="np-artist" data-t="trackArtist">—</div>
+              </div>
+            </div>
+            <div class="bar bar-thin"><i data-w="trackPct"></i></div>
+            <div class="np-times"><span data-t="trackPos">0:00</span><span data-t="trackDur">0:00</span></div>
+            <div class="np-ctrl">
+              <button class="btn-sq" type="button" data-media="mediaPrev"><svg class="ico" viewBox="0 0 24 24"><path d="M18 20 8 12l10-8z"/><path d="M6 4v16"/></svg></button>
+              <button class="btn-sq btn-sq-accent" type="button" data-media="toggle"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+              <button class="btn-sq" type="button" data-media="mediaNext"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4l10 8-10 8z"/><path d="M18 4v16"/></svg></button>
+            </div>
+          </div>
+
+          <div class="card fill stack">
+            <div>
+              <div class="label-row"><span class="label">Fuel</span><span class="readout" data-t="fuelLiters">— L</span></div>
+              <div class="bar bar-thin"><i class="fill-amber" data-w="fuelPct"></i></div>
+            </div>
+            <div class="tyres">
+              <div class="tyre" data-tyre="fl">
+                <span class="tyre-pos">FL</span>
+                <span class="tyre-temp" data-t="tyreTempFl">—°</span>
+                <span class="tyre-sub"><span data-t="tyrePressureFl">—</span> psi · <span data-t="tyreWearFl">—</span>%</span>
+              </div>
+              <div class="tyre" data-tyre="fr">
+                <span class="tyre-pos">FR</span>
+                <span class="tyre-temp" data-t="tyreTempFr">—°</span>
+                <span class="tyre-sub"><span data-t="tyrePressureFr">—</span> psi · <span data-t="tyreWearFr">—</span>%</span>
+              </div>
+              <div class="tyre" data-tyre="rl">
+                <span class="tyre-pos">RL</span>
+                <span class="tyre-temp" data-t="tyreTempRl">—°</span>
+                <span class="tyre-sub"><span data-t="tyrePressureRl">—</span> psi · <span data-t="tyreWearRl">—</span>%</span>
+              </div>
+              <div class="tyre" data-tyre="rr">
+                <span class="tyre-pos">RR</span>
+                <span class="tyre-temp" data-t="tyreTempRr">—°</span>
+                <span class="tyre-sub"><span data-t="tyrePressureRr">—</span> psi · <span data-t="tyreWearRr">—</span>%</span>
+              </div>
+            </div>
+            <div class="damage-row">
+              <span class="dmg" data-dmg="front" title="Front">F</span>
+              <span class="dmg" data-dmg="left" title="Left">L</span>
+              <span class="dmg" data-dmg="center" title="Body">C</span>
+              <span class="dmg" data-dmg="right" title="Right">R</span>
+              <span class="dmg" data-dmg="rear" title="Rear">B</span>
+            </div>
+            <div class="chips">
+              <div class="chip"><span class="label">TC</span><span class="val" data-t="tcPct">—</span></div>
+              <div class="chip"><span class="label">ABS</span><span class="val" data-t="absPct">—</span></div>
+              <div class="chip"><span class="label">Bias</span><span class="val" data-t="biasPct">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="dials">
+            <div class="gauge-slot" data-gauge="ac-drive-spd" data-kind="speed" data-size="286" data-max="320"></div>
+            <div class="gauge-slot" data-gauge="ac-drive-rpm" data-kind="rpm" data-size="286"></div>
+          </div>
+          <div class="card launch fill">
+            <div class="label-row">
+              <span class="label">Launch &amp; acceleration</span>
+              <span class="pill" id="perfPill">IDLE</span>
+            </div>
+            <div class="mt-s">
+              <div class="label-row"><span class="label">Steering</span><span class="readout" data-t="steerDeg">0°</span></div>
+              <div class="steer"><span class="steer-mid"></span><i id="steerBarDrive"></i></div>
+            </div>
+            <div class="row-gap mt-s">
+              <div class="flex1"><span class="label">Lateral G</span><span class="val" data-t="latG">0.00</span></div>
+              <div class="flex1"><span class="label">Long. G</span><span class="val" data-t="lonG">0.00</span></div>
+            </div>
+            <div class="chips">
+              <div class="chip"><span class="label">0–100</span><span class="val" data-t="ms0to100">—</span></div>
+              <div class="chip"><span class="label">100–200</span><span class="val" data-t="ms100to200">—</span></div>
+              <div class="chip"><span class="label">0–200</span><span class="val" data-t="ms0to200">—</span></div>
+              <div class="chip"><span class="label">1/4 mile</span><span class="val" data-t="msQuarter">—</span></div>
+            </div>
+            <div class="label-row mt-s"><span class="label">Run distance</span><span class="readout" data-t="runDistance">—</span></div>
+            <div class="bar bar-strip"><i data-w="runPct"></i></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card glass fill trackcard">
+            <div class="label-row"><span class="label">Track</span><span class="label label-accent" data-t="locationName">—</span></div>
+            <div class="trackmap" id="trackMap">
+              <div class="trackmap-stage" id="trackMapStage">
+                <img id="trackImg" alt="">
+                <svg id="trackPathSvg" class="track-path" viewBox="0 0 1 1" preserveAspectRatio="xMidYMid meet">
+                  <path id="pitLanePathLine" fill="none"/>
+                  <path id="trackPathLine" fill="none"/>
+                </svg>
+              </div>
+              <span class="track-dot" id="trackDot"></span>
+              <div class="track-empty" id="trackEmpty">Waiting for track map</div>
+              <div class="trackmap-controls">
+                <button class="trackmap-btn" id="trackZoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+                <button class="trackmap-btn" id="trackZoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+                <button class="trackmap-btn" id="trackCenter" type="button" aria-label="Center on car" title="Center on car">
+                  <svg class="ico" viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="2.4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="card glass">
+            <div class="label-row"><span class="label">Gear gate</span><span class="label label-accent" data-t="gateLabel">Neutral</span></div>
+            <div class="shifter-slot" data-shifter="ac-drive" style="height:124px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ AC · DRIFT ============ -->
+      <section class="panel panel-drift" data-mode="ac-drift">
+        <div class="col">
+          <div class="dials">
+            <div class="gauge-slot" data-gauge="ac-drift-spd" data-kind="speed" data-size="227" data-max="320"></div>
+            <div class="gauge-slot" data-gauge="ac-drift-rpm" data-kind="rpm" data-size="227"></div>
+          </div>
+          <div class="card live-session fill" id="liveSession">
+            <div class="label-row">
+              <span class="label">Active session</span>
+              <span class="pill" id="driftPill">IDLE</span>
+            </div>
+            <div class="row-gap mt-s">
+              <div class="flex1"><span class="label">Duration</span><span class="val val-lg" data-t="driftDuration">0.0 s</span></div>
+              <div class="flex1"><span class="label">Lateral G</span><span class="val val-lg" data-t="latG">0.00</span></div>
+              <div class="flex1"><span class="label">Entry</span><span class="val val-lg">15°</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card hero fill">
+            <div class="label-row"><span class="label">Slip angle</span><span class="label label-accent" data-t="driftBadge">STRAIGHT</span></div>
+            <svg class="slip" viewBox="0 0 460 236">
+              <path d="M50 196 A 180 180 0 0 1 410 196" class="slip-track"/>
+              <path d="M50 196 A 180 180 0 0 1 410 196" class="slip-fill" id="slipFill" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-50"/>
+              <line x1="230" y1="14" x2="230" y2="34" class="slip-mark"/>
+              <g id="slipCar">
+                <rect x="-16" y="-40" width="32" height="76" rx="10" class="car-body"/>
+                <path d="M0 -40V-54" class="car-nose"/>
+                <path d="M-16 21 L-29 34 M16 21 L29 34" class="car-smoke"/>
+              </g>
+              <text x="230" y="200" class="slip-num" data-t="angleAbs">0°</text>
+              <text x="230" y="222" class="slip-cap" data-t="angleSide">DEGREES CENTRE</text>
+            </svg>
+          </div>
+          <div class="card">
+            <div class="label-row"><span class="label">Angle trace</span><span class="label">last 6 s</span></div>
+            <svg class="trace" viewBox="0 0 560 68" preserveAspectRatio="none">
+              <line x1="0" y1="34" x2="560" y2="34" class="trace-axis"/>
+              <polyline id="trace" class="trace-line" points=""/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card last-session fill">
+            <div class="label-row"><span class="label">Last completed</span><span class="score" data-t="lastScore">—</span></div>
+            <div class="kv"><span>Max angle</span><b data-t="lastMaxAngle">—</b></div>
+            <div class="kv"><span>Avg angle</span><b data-t="lastAvgAngle">—</b></div>
+            <div class="kv"><span>Max speed</span><b data-t="lastMaxSpeed">—</b></div>
+            <div class="kv"><span>Max lateral G</span><b data-t="lastMaxG">—</b></div>
+            <div class="kv"><span>Duration</span><b data-t="lastDuration">—</b></div>
+            <div class="kv"><span>Distance</span><b data-t="lastDistance">—</b></div>
+          </div>
+          <div class="card glass">
+            <div class="label-row"><span class="label">Gear gate</span><span class="label label-accent" data-t="gateLabel">Neutral</span></div>
+            <div class="shifter-slot" data-shifter="ac-drift" style="height:124px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ETS2 · DRIVE ============ -->
+      <section class="panel panel-ets2" data-mode="ets2-drive">
+        <div class="col">
+          <div class="card">
+            <div class="label-row"><span class="label">Engine health</span></div>
+            <div class="kv"><span>Oil temp</span><b data-t="oilTemp">—</b></div>
+            <div class="kv"><span>Water temp</span><b data-t="waterTemp">—</b></div>
+            <div class="kv"><span>Battery</span><b data-t="batteryVoltage">—</b></div>
+            <div class="kv"><span>Odometer</span><b data-t="odometer">—</b></div>
+            <div class="kv"><span>Brake temp</span><b data-t="brakeTemp">—</b></div>
+            <div class="chips chips-5">
+              <div class="chip"><span class="label">ENG</span><span class="val" data-t="wearEngine">—</span></div>
+              <div class="chip"><span class="label">TRN</span><span class="val" data-t="wearTransmission">—</span></div>
+              <div class="chip"><span class="label">CAB</span><span class="val" data-t="wearCabin">—</span></div>
+              <div class="chip"><span class="label">CHS</span><span class="val" data-t="wearChassis">—</span></div>
+              <div class="chip"><span class="label">WHL</span><span class="val" data-t="wearWheels">—</span></div>
+            </div>
+          </div>
+          <div class="card fill stack">
+            <div>
+              <div class="label-row"><span class="label">Job &amp; cargo</span><span class="label label-accent" data-t="jobSpecial"></span></div>
+              <div class="kv"><span>Cargo</span><b data-t="cargoInfo">No cargo</b></div>
+              <div class="kv"><span>Rest stop</span><b data-t="restStop">—</b></div>
+              <div class="kv"><span>Time to deadline</span><b data-t="jobDeadline">—</b></div>
+              <div class="kv"><span>Elapsed</span><b data-t="jobElapsed">—</b></div>
+              <div class="kv muted"><span>Last delivery</span><b data-t="lastDelivery">—</b></div>
+            </div>
+            <div>
+              <div class="label-row">
+                <span class="label">Acceleration</span>
+                <span class="pill" id="perfPillEts2">IDLE</span>
+              </div>
+              <div class="kv"><span>0–100 km/h</span><b data-t="ms0to100">—</b></div>
+              <div class="kv"><span>Quarter mile</span><b data-t="msQuarter">—</b></div>
+              <div class="kv"><span>Run distance</span><b data-t="runDistance">—</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col col-mid">
+          <div class="map" id="ets2Map">
+            <canvas id="ets2MapCanvas" class="ets2map-canvas"></canvas>
+            <svg viewBox="0 0 620 404" preserveAspectRatio="xMidYMid slice" class="map-svg">
+              <rect x="0" y="0" width="620" height="404" fill="#0b0d15"/>
+              <g class="map-grid" id="mapGrid"></g>
+              <polyline id="mapTrail" class="route" points=""/>
+              <g id="mapCar"><path d="M0 -15 L10 13 L0 7 L-10 13 Z" class="map-car"/></g>
+            </svg>
+            <div class="map-turn">
+              <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 22s8-5.5 8-12a8 8 0 1 0-16 0c0 6.5 8 12 8 12z"/><circle cx="12" cy="10" r="2.6"/></svg>
+              <div><div class="turn-main" data-t="locationName">—</div><div class="turn-sub">Route destination</div></div>
+            </div>
+            <div class="map-stats">
+              <div><span class="label">Heading</span><span class="val" data-t="heading">—</span></div>
+              <div><span class="label">World X</span><span class="val" data-t="worldX">—</span></div>
+              <div><span class="label">World Z</span><span class="val" data-t="worldZ">—</span></div>
+            </div>
+            <div class="map-note" id="ets2MapNote">Live position only — ETS2 publishes no static map</div>
+            <div class="ets2map-controls" id="ets2MapControls" hidden>
+              <button class="trackmap-btn" id="ets2ZoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+              <button class="trackmap-btn" id="ets2ZoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+              <button class="trackmap-btn" id="ets2Center" type="button" aria-label="Center on truck" title="Center on truck">
+                <svg class="ico" viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="2.4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card">
+            <div class="label-row"><span class="label">Truck systems</span></div>
+            <div class="chips">
+              <div class="chip"><span class="label">Retarder</span><span class="val" data-t="retarderVal">OFF</span></div>
+              <div class="chip"><span class="label">Air</span><span class="val" data-t="airPressure">—</span></div>
+              <div class="chip"><span class="label">Oil psi</span><span class="val" data-t="oilPressure">—</span></div>
+            </div>
+            <div class="lights-grid">
+              <div class="light-chip" data-light="parking">PARK</div>
+              <div class="light-chip" data-light="beamLow">LOW</div>
+              <div class="light-chip" data-light="beamHigh">HIGH</div>
+              <div class="light-chip" data-light="beacon">BEACON</div>
+              <div class="light-chip" data-light="brake">BRAKE</div>
+              <div class="light-chip" data-light="reverse">REV</div>
+              <div class="light-chip" data-light="hazard">HAZARD</div>
+              <div class="light-chip" data-light="wipers">WIPERS</div>
+              <div class="light-chip" data-light="diffLock">DIFF</div>
+              <div class="light-chip" data-light="liftAxle">LIFT AX.</div>
+              <div class="light-chip" data-light="trailerLiftAxle">TR. LIFT</div>
+            </div>
+            <div class="kv"><span>Aux front / roof</span><b data-t="auxLights">—</b></div>
+            <div class="kv"><span>Dashboard light</span><b data-t="dashLight">—</b></div>
+          </div>
+
+          <div class="card glass fill">
+            <div class="label-row"><span class="label">Gear gate</span><span class="label label-accent" data-t="gateLabel">Neutral</span></div>
+            <div class="shifter-slot" data-shifter="ets2-drive" style="height:118px"></div>
+          </div>
+
+          <div class="card mp fill">
+            <div class="mp-top">
+              <div class="mp-art" data-art="mediaArt"></div>
+              <div class="mp-mid">
+                <div class="mp-head">
+                  <div class="mp-title" data-t="trackTitle">No media session</div>
+                  <div class="mp-artist" data-t="trackArtist">—</div>
+                </div>
+                <div class="bar bar-thin"><i data-w="trackPct"></i></div>
+                <div class="np-times"><span data-t="trackPos">0:00</span><span data-t="trackDur">0:00</span></div>
+              </div>
+            </div>
+            <div class="mp-ctrl">
+              <button class="btn-sq" type="button" data-media="mediaPrev"><svg class="ico" viewBox="0 0 24 24"><path d="M18 20 8 12l10-8z"/><path d="M6 4v16"/></svg></button>
+              <button class="btn-sq btn-sq-accent" type="button" data-media="toggle"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+              <button class="btn-sq" type="button" data-media="mediaNext"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4l10 8-10 8z"/><path d="M18 4v16"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ BUTTON BOX ============ -->
+      <section class="panel panel-box" data-mode="ac-box"><div class="bbox" data-box="ac"></div></section>
+      <section class="panel panel-box" data-mode="ets2-box"><div class="bbox" data-box="ets2"></div></section>
+
+    </main>
+
+    <section class="pedals" id="pedals">
+      <div class="ped-block">
+        <div class="ped-head"><span class="label">Pedal input</span><span class="label">0 – 100 %</span></div>
+        <div class="ped-rows">
+          <div class="ped-row" data-ped="throttle">
+            <span class="ped-name"><i></i>Throttle</span>
+            <div class="ped-track"><i data-w="throttlePct"></i></div>
+            <span class="readout" data-t="throttlePct">0%</span>
+          </div>
+          <div class="ped-row" data-ped="brake">
+            <span class="ped-name"><i></i>Brake</span>
+            <div class="ped-track"><i data-w="brakePct"></i></div>
+            <span class="readout" data-t="brakePct">0%</span>
+          </div>
+          <div class="ped-row" data-ped="clutch">
+            <span class="ped-name"><i></i>Clutch</span>
+            <div class="ped-track"><i data-w="clutchPct"></i></div>
+            <span class="readout" data-t="clutchPct">0%</span>
+          </div>
+          <div class="ped-row" data-ped="handbrake">
+            <span class="ped-name"><i></i>Handbrake</span>
+            <div class="ped-track"><i data-w="handbrakePct"></i></div>
+            <span class="readout" data-t="handbrakePct">0%</span>
+          </div>
+        </div>
+      </div>
+      <div class="ped-block">
+        <div class="ped-head"><span class="label">Input trace</span><span class="label">last 6 s</span></div>
+        <svg class="ped-graph" viewBox="0 0 240 56" preserveAspectRatio="none">
+          <line x1="0" y1="3" x2="240" y2="3" class="ped-axis ped-axis-soft"/>
+          <line x1="0" y1="28" x2="240" y2="28" class="ped-axis ped-axis-soft"/>
+          <line x1="0" y1="53" x2="240" y2="53" class="ped-axis"/>
+          <polyline class="ped-line" data-ped="clutch" data-line="clutch" points=""></polyline>
+          <polyline class="ped-line" data-ped="handbrake" data-line="handbrake" points=""></polyline>
+          <polyline class="ped-line" data-ped="brake" data-line="brake" points=""></polyline>
+          <polyline class="ped-line" data-ped="throttle" data-line="throttle" points=""></polyline>
+        </svg>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabs"></nav>
+
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="assets/synx-intro.js"></script>
+<script>
+(function () {
+  var overlay = document.getElementById('synxIntro');
+  if (!overlay || typeof mountSynxIntro !== 'function') return;
+  mountSynxIntro(overlay, {
+    logoSrc: 'assets/logo.svg',
+    onComplete: function () {
+      overlay.classList.add('synx-intro-overlay-done');
+      setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 600);
+    },
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+Synx Telemetry Kurulumu
+
+Bu kurulum sirasinda otomatik olarak:
+
+  - Yerel telemetri sunucusunun kullandigi 8181 portu icin bir Windows URL
+    izni eklenir (netsh http add urlacl). Bu adim Yonetici izni gerektirir -
+    bu kurulum zaten Yonetici olarak calisiyor, ayrica bir sey yapmaniza
+    gerek yok.
+
+  - Euro Truck Simulator 2, varsayilan Steam konumunda (Program Files\Steam
+    veya Program Files (x86)\Steam) bulunursa, gerekli telemetri eklentisi
+    (scs-telemetry.dll) otomatik olarak oyunun "plugins" klasorune kopyalanir.
+    Farkli bir Steam kutuphane konumunda kuruluysa bu adim atlanir - kurulumdan
+    sonra uygulama icindeki Yardim > Kurulum Rehberi'nden manuel talimatlari
+    bulabilirsiniz.
+
+  - Assetto Corsa icin ekstra bir kurulum GEREKMEZ.
+
+Bu erken bir demo surumudur ve dijital olarak imzalanmamistir - Windows
+SmartScreen "Bilinmeyen Yayimci" uyarisi gosterebilir. Bu durumda
+"Diger Bilgiler" > "Yine de calistir" secenegiyle devam edebilirsiniz.
+
+Devam etmek icin Ileri'ye tiklayin.
