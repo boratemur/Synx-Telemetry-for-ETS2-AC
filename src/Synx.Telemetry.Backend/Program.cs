@@ -4,6 +4,7 @@ using Synx.Telemetry.Backend.Input;
 using Synx.Telemetry.Backend.Logging;
 using Synx.Telemetry.Backend.Media;
 using Synx.Telemetry.Backend.Networking;
+using Synx.Telemetry.Backend.Security;
 using Synx.Telemetry.Backend.Sources;
 using Synx.Telemetry.Backend.Sources.AssettoCorsa;
 using Synx.Telemetry.Backend.Sources.Ets2;
@@ -51,6 +52,12 @@ Console.CancelKeyPress += (_, e) =>
 };
 
 var server = new TelemetryWebSocketServer(Port);
+
+// Istege bagli parola korumasi: parola ayarlanmamissa hicbir sey degismez. Parola
+// Desktop uygulamasindaki "Baglanti > Parola Ayarla" menusunden verilir.
+var access = new AccessControl();
+server.Access = access;
+Console.WriteLine($"[Auth] Parola korumasi: {(access.IsPasswordSet ? "ACIK" : "kapali")}");
 
 // ---- Button Box & Kisayol Atama (Sektor 5) ----
 // KeybindingStore: ActionCatalog'daki her aksiyon icin GUNCEL fiziksel tus atamasini

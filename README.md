@@ -51,7 +51,7 @@ Drive ekranında hız, vites, devir, pedal geçmişi (6 sn) ve Assetto Corsa iç
 
 > **Önemli (Windows UIPI):** Oyunu **Yönetici olarak** çalıştırıyorsanız Synx Telemetry'yi de Yönetici olarak çalıştırın. Aksi halde Button Box tuşları oyuna hiçbir hata vermeden ulaşmaz.
 
-> **Güvenlik:** Bağlantı için parola yoktur. Aynı ağdaki herkes Button Box'a erişip oyuna tuş gönderebilir. Yalnızca güvendiğiniz ağlarda (ev Wi-Fi'si) kullanın, halka açık Wi-Fi'de kullanmayın.
+> **Güvenlik:** Varsayılan olarak bağlantıda parola yoktur, aynı ağdaki herkes Button Box'a erişip oyuna tuş gönderebilir. Güvenmediğiniz bir ağdaysanız aşağıdaki isteğe bağlı parolayı açın.
 
 ## 4. Telefon veya tablet bağlama
 
@@ -62,6 +62,15 @@ Drive ekranında hız, vites, devir, pedal geçmişi (6 sn) ve Assetto Corsa iç
 3. Telefonda gösterge paneli ve Button Box açılır. QR penceresi bağlı cihaz sayısını canlı gösterir.
 
 QR kod okutamıyorsanız telefon tarayıcısına `http://<bilgisayar-IP>:8181` adresini elle yazabilirsiniz.
+
+### İsteğe bağlı parola
+
+Masaüstü uygulamasında **Bağlantı → Parola Ayarla...** menüsünden 4-64 karakterlik bir parola belirleyin. Parola yalnızca özeti (PBKDF2) olarak bu bilgisayarda saklanır.
+
+- Bu bilgisayardaki pencere parola **sormaz**. Telefon veya tablet bağlanırken bir kez parola sorar ve tarayıcıya kaydeder.
+- Parolayı ayarladığınızda bağlı telefonların bağlantısı kesilir, tekrar bağlanırken parolayı girerler.
+- Çok fazla yanlış denemeden sonra o cihaz bir dakika engellenir.
+- Koruma kapalıyken (varsayılan) hiçbir şey değişmez. Menüden **Korumayı kaldır** ile kapatabilirsiniz.
 
 ## 5. Button Box ve tuş atama
 
@@ -163,7 +172,7 @@ The Drive view shows speed, gear, RPM, a 6-second pedal history and, for Assetto
 
 > **Important (Windows UIPI):** if you run the game **as administrator**, run Synx Telemetry as administrator too. Otherwise Button Box keystrokes silently never reach the game.
 
-> **Security:** There is no password on the connection. Anyone on the same network can reach the Button Box and send keystrokes to your game. Use it only on networks you trust (home Wi-Fi), not on public Wi-Fi.
+> **Security:** By default there is no password on the connection, so anyone on the same network can reach the Button Box and send keystrokes to your game. If you are on a network you don't trust, turn on the optional password described below.
 
 ## 4. Connecting a phone or tablet
 
@@ -174,6 +183,15 @@ The Drive view shows speed, gear, RPM, a 6-second pedal history and, for Assetto
 3. The dashboard and Button Box open on the phone. The QR window shows the number of connected devices live.
 
 If you can't scan the code, type `http://<pc-ip>:8181` into the phone's browser.
+
+### Optional password
+
+In the desktop app, choose **Bağlantı → Parola Ayarla...** (Connection → Set password) and set a 4–64 character password. Only a salted hash (PBKDF2) is stored, on this PC.
+
+- The window on this PC **never asks** for it. A phone or tablet asks once when connecting and remembers it in the browser.
+- Setting the password disconnects any connected phones; they enter it when they reconnect.
+- After too many wrong attempts, that device is blocked for a minute.
+- While it is off (the default) nothing changes. Use **Korumayı kaldır** (Remove protection) in the same window to turn it off.
 
 ## 5. Button Box and key binding
 

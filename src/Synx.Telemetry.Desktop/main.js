@@ -353,6 +353,112 @@ function startMainStatusPolling() {
 
 ipcMain.on('synx:open-connect-window', () => openConnectWindow());
 
+// ---- Istege bagli parola (Baglanti > Parola Ayarla) -------------------------------------
+// Parola yalnizca backend'e (127.0.0.1) iletilir; backend tuzlu bir ozetini saklar. Bu PC
+// parola SORMAZ, yalniz telefon/LAN istemcileri sorar.
+let passwordWindow = null;
+
+function backendRequest(method, urlPath, body) {
+  return new Promise((resolve) => {
+    const data = body ? Buffer.from(JSON.stringify(body)) : null;
+    const headers = { 'X-Synx-Local': '1' };
+    if (data) { headers['Content-Type'] = 'application/json'; headers['Content-Length'] = data.length; }
+    const req = http.request({ host: '127.0.0.1', port: PORT, path: urlPath, method, headers, timeout: 3000 }, (res) => {
+      let b = '';
+      res.on('data', (c) => { b += c; });
+      res.on('end', () => {
+        let json = null;
+        try { json = JSON.parse(b); } catch { /* govde yok */ }
+        resolve({ status: res.statusCode, json });
+      });
+    });
+    req.on('error', () => resolve({ status: 0, json: null }));
+    req.on('timeout', () => { req.destroy(); resolve({ status: 0, json: null }); });
+    if (data) req.write(data);
+    req.end();
+  });
+}
+
+const fromPasswordWindow = (e) => passwordWindow && !passwordWindow.isDestroyed() && e.sender === passwordWindow.webContents;
+
+ipcMain.handle('synx:password-state', async (e) => {
+  if (!fromPasswordWindow(e)) return null;
+  const r = await backendRequest('GET', '/api/auth');
+  return r.json ? { required: !!r.json.required } : null;
+});
+
+ipcMain.handle('synx:password-set', async (e, pw) => {
+  if (!fromPasswordWindow(e)) return { ok: false, error: 'Yetkisiz' };
+  if (typeof pw !== 'string' || (pw.length > 0 && (pw.length < 4 || pw.length > 64))) {
+    return { ok: false, error: 'Parola 4-64 karakter olmali.' };
+  }
+  const r = await backendRequest('POST', '/api/password', { password: pw });
+  if (r.status === 200) return { ok: true, required: !!(r.json && r.json.required) };
+  if (r.status === 0) return { ok: false, error: 'Sunucuya ulasilamadi.' };
+  return { ok: false, error: (r.json && r.json.error) || `Hata ${r.status}` };
+});
+
+function openPasswordWindow() {
+  if (passwordWindow) {
+    passwordWindow.focus();
+    return;
+  }
+  passwordWindow = new BrowserWindow({
+    width: 380,
+    height: 360,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    title: 'Parola Ayarla',
+    backgroundColor: '#0a0a0a',
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      preload: path.join(__dirname, 'password-preload.js'),
+    },
+  });
+  passwordWindow.setMenu(null);
+  passwordWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>
+    body{margin:0;padding:22px;background:#0a0a0a;color:#eee;font-family:Segoe UI,Arial,sans-serif;font-size:14px}
+    h1{font-size:17px;margin:0 0 6px}
+    p{color:#999;font-size:12px;line-height:1.5;margin:6px 0 12px}
+    #st{font-weight:600;margin:10px 0}
+    input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #333;background:#141414;color:#eee;font-size:15px}
+    button{margin-top:10px;padding:9px 14px;border:0;border-radius:8px;font-weight:700;cursor:pointer}
+    #save{background:#3f9dff;color:#0a0a0a} #rm{background:#2a2a2a;color:#eee;margin-left:8px}
+    #msg{margin-top:12px;font-size:12px;min-height:2.6em;color:#9fd}
+  </style></head><body>
+    <h1>Parola Ayarla</h1>
+    <p>Parola ayarlarsan, ayni agdaki telefonlar baglanirken bir kez parola sorar. Bu bilgisayardaki pencere parola sormaz. Parola bos birakilirsa koruma kapali kalir.</p>
+    <div id="st">Kontrol ediliyor...</div>
+    <input id="pw" type="password" maxlength="64" placeholder="Yeni parola (4-64 karakter)" autocomplete="new-password">
+    <div><button id="save">Kaydet</button><button id="rm" style="display:none">Korumayi kaldir</button></div>
+    <div id="msg"></div>
+    <script>
+      const st = document.getElementById('st'), pw = document.getElementById('pw'), msg = document.getElementById('msg'), rm = document.getElementById('rm');
+      async function refresh() {
+        const s = await window.synxPw.getState();
+        st.textContent = s ? (s.required ? 'Parola korumasi: ACIK' : 'Parola korumasi: kapali') : 'Sunucuya ulasilamiyor';
+        rm.style.display = s && s.required ? '' : 'none';
+      }
+      document.getElementById('save').onclick = async () => {
+        if (!pw.value) { msg.textContent = 'Once bir parola yaz.'; return; }
+        const r = await window.synxPw.set(pw.value);
+        msg.textContent = r.ok ? 'Kaydedildi. Bagli telefonlarin baglantisi kesildi; parolayi yeniden girecekler.' : r.error;
+        if (r.ok) pw.value = '';
+        refresh();
+      };
+      rm.onclick = async () => {
+        const r = await window.synxPw.set('');
+        msg.textContent = r.ok ? 'Parola korumasi kapatildi.' : r.error;
+        refresh();
+      };
+      refresh();
+    <\/script></body></html>`)}`);
+  passwordWindow.on('closed', () => { passwordWindow = null; });
+}
+
 /** "Baglanti > Telefon Bagla" menusunden acilan, LAN adresini QR + metin olarak gosteren, bagli
  * cihaz sayisini 2 saniyede bir yenileyen kucuk bir pencere. Dashboard'un kendi HTML/JS/CSS'ine
  * DOKUNMAZ - tamamen ayri, bagimsiz bir Electron penceresidir. */
@@ -436,6 +542,7 @@ function connectScreenUrl(lanUrl, qrDataUrl) {
         <p>Telefonunla bu QR'i tara veya adresi gir</p>
         <div class="url">${escape(lanUrl)}</div>
         <div class="status"><span class="dot off" id="dot"></span><span id="label">Kontrol ediliyor...</span></div>
+        <p style="font-size:11px;color:#777;margin:10px 0 0">Parola ayarladiysan telefon bir kez parola sorar (Baglanti &gt; Parola Ayarla).</p>
       </div>
     </body></html>
   `)}`;
@@ -526,6 +633,7 @@ function buildMenu() {
       label: 'Baglanti',
       submenu: [
         { label: 'Telefon Bagla (QR)', click: () => openConnectWindow() },
+        { label: 'Parola Ayarla...', click: () => openPasswordWindow() },
       ],
     },
     {

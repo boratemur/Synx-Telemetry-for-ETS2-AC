@@ -32,6 +32,16 @@ düzenli telemetri paketidir) ayırt eder:
 İstemciden sunucuya **tek** mesaj tipi gider: `ClientCommandMessage` (Button Box
 komutları + medya kontrolü) — bkz. §5.3.
 
+**Erişim kontrolü.** WebSocket el sıkışması, tarayıcı kaynaklı isteklerde
+`Origin` host'unun istekteki `Host` ile aynı (ya da loopback) olmasını ve `Host`'un
+bir IP / `localhost` / tek etiketli ad / `.local` olmasını ister (aksi halde `403`).
+İstemci mesajı en fazla 256 KB olabilir. **İsteğe bağlı parola** ayarlıysa, bu PC'nin
+kendisi (loopback) dışındaki istemciler `ws://<host>:8181/?key=<parola>` ile bağlanmalıdır
+(yanlış/eksik anahtar `401`, çok fazla yanlış deneme `429`). Yardımcı uçlar:
+`GET /api/auth?key=…` → `{"required","ok","blocked"}`; `POST /api/password`
+(`{"password":"…"}`, boş = kaldır) yalnızca bu PC'den, `Origin` başlığı olmadan ve
+`X-Synx-Local: 1` başlığıyla çalışır. Parola ayarlanmamışsa hiçbiri davranışı değiştirmez.
+
 ---
 
 ## 2) Düzenli telemetri paketi (60Hz, `TelemetryData`)

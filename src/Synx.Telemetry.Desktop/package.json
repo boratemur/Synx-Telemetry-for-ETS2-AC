@@ -26,6 +26,7 @@
     "files": [
       "main.js",
       "connect-overlay-preload.js",
+      "password-preload.js",
       "package.json",
       "build/icon.ico",
       "node_modules/**/*"

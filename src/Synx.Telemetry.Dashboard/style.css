@@ -595,3 +595,13 @@ a:hover { color: color-mix(in oklab, var(--ac) 70%, #ffffff); }
 ::selection { background: color-mix(in oklab, var(--ac) 35%, transparent); }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+
+
+/* Istege bagli parola ekrani (yalnizca sunucuda parola ayarliysa ve bu cihaz bilmiyorsa gorunur) */
+.access-gate { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(6, 8, 12, .92); }
+.access-card { width: min(320px, 88vw); display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 14px; background: #12161c; border: 1px solid #2a2f38; color: var(--text); }
+.access-card h2 { margin: 0; font-size: 18px; }
+.access-card h2 small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: #8b949e; }
+.access-card input { padding: 10px 12px; border-radius: 8px; border: 1px solid #343b46; background: #0a0e14; color: var(--text); font-size: 16px; }
+.access-card button { padding: 10px 12px; border: 0; border-radius: 8px; background: var(--ac); color: #0a0e14; font-weight: 700; font-size: 15px; cursor: pointer; }
+.access-err { margin: 0; min-height: 1.2em; font-size: 12px; color: var(--red); }

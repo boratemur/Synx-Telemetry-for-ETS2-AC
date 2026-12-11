@@ -24,7 +24,25 @@
   // preload'ı tarafından enjekte edilir (bkz. connect-overlay-preload.js).
   var IS_DESKTOP = !!(window.synxDesktop && window.synxDesktop.isDesktop);
 
-  function wsUrl() {
+  // ---- Istege bagli parola: sunucuda parola ayarliysa telefon/LAN istemcisi bir kez sorar,
+  // tarayicinin localStorage'ina kaydeder ve baglanirken "?key=" olarak yollar. Bu PC'deki
+  // Desktop penceresi parola SORMAZ. Parola yoksa bu kod hicbir sey yapmaz.
+  var ACCESS_KEY_STORE = 'synxAccessKey';
+  function accessKey() { try { return localStorage.getItem(ACCESS_KEY_STORE) || ''; } catch (e) { return ''; } }
+  function saveAccessKey(k) { try { localStorage.setItem(ACCESS_KEY_STORE, k); } catch (e) {} }
+  function withKey(u) {
+    var k = accessKey();
+    return k ? u + (u.indexOf('?') === -1 ? '?' : '&') + 'key=' + encodeURIComponent(k) : u;
+  }
+  function wsUrl() { return withKey(wsBase()); }
+  function httpBase() { return wsBase().replace(/^ws/, 'http').replace(/^(https?:\/\/[^\/?#]+).*$/, '$1'); }
+  function checkAccess(key) {
+    return fetch(httpBase() + '/api/auth?key=' + encodeURIComponent(key || ''), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return null; });
+  }
+
+  function wsBase() {
     var q = new URLSearchParams(location.search).get('ws');
     if (q) return q;
     if (window.SYNX_WS_URL) return window.SYNX_WS_URL;
@@ -443,6 +461,54 @@
     if (!UI.live) { UI.hz = 0; UI.hzWindowStart = 0; UI.hzWindowCount = 0; els.statusRate.textContent = ''; }
   }
 
+  var awaitingKey = false;
+  var accessGate = null;
+  function showAccessPrompt(blocked) {
+    awaitingKey = true;
+    clearTimeout(retryTimer);
+    setConn('offline');
+    els.statusText.textContent = 'Password required — Parola gerekli';
+    if (!accessGate) {
+      accessGate = document.createElement('div');
+      accessGate.className = 'access-gate';
+      accessGate.innerHTML =
+        '<form class="access-card" autocomplete="off">' +
+        '<h2>Password required<small>Parola gerekli</small></h2>' +
+        '<input type="password" name="pw" maxlength="64" placeholder="Password / Parola" autocomplete="current-password">' +
+        '<button type="submit">Connect / Bağlan</button>' +
+        '<p class="access-err" role="alert"></p></form>';
+      document.body.appendChild(accessGate);
+      accessGate.querySelector('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var input = accessGate.querySelector('input');
+        var err = accessGate.querySelector('.access-err');
+        var key = input.value;
+        if (!key) return;
+        checkAccess(key).then(function (st) {
+          if (st && st.ok) {
+            saveAccessKey(key);
+            input.value = '';
+            err.textContent = '';
+            accessGate.style.display = 'none';
+            awaitingKey = false;
+            retry = CFG.reconnectMin;
+            connect();
+          } else if (st && st.blocked) {
+            err.textContent = 'Too many attempts, wait a minute / Çok fazla deneme, bir dakika bekleyin';
+          } else {
+            err.textContent = 'Wrong password / Yanlış parola';
+            input.select();
+          }
+        });
+      });
+    }
+    accessGate.querySelector('.access-err').textContent = blocked
+      ? 'Too many attempts, wait a minute / Çok fazla deneme, bir dakika bekleyin'
+      : (accessKey() ? 'Wrong password / Yanlış parola' : '');
+    accessGate.style.display = 'flex';
+    accessGate.querySelector('input').focus();
+  }
+
   function connect() {
     clearTimeout(retryTimer);
     manualClose = false;
@@ -461,7 +527,8 @@
         try { sock.close(); } catch (e) {}
       }
     }, 7000);
-    sock.onopen = function () { clearTimeout(openTimeout); retry = CFG.reconnectMin; };
+    var opened = false;
+    sock.onopen = function () { opened = true; clearTimeout(openTimeout); retry = CFG.reconnectMin; };
 
     sock.onmessage = function (ev) {
       var raw = ev.data;
@@ -505,8 +572,12 @@
     sock.onclose = function (ev) {
       clearTimeout(openTimeout);
       if (!manualClose) {
-        lastCloseInfo = 'code ' + ev.code + (ev.reason ? ': ' + ev.reason : '') + ' · ' + url;
-        scheduleRetry();
+        lastCloseInfo = 'code ' + ev.code + (ev.reason ? ': ' + ev.reason : '') + ' · ' + url.replace(/([?&]key=)[^&]*/, '$1***');
+        if (opened) { scheduleRetry(); return; }
+        // Hic acilamadiysa neden parola olabilir (tarayici 401'i gostermez) - sunucuya soralim.
+        checkAccess(accessKey()).then(function (st) {
+          if (st && st.required && !st.ok) showAccessPrompt(!!st.blocked); else scheduleRetry();
+        });
       }
     };
     sock.onerror = function () {
@@ -516,6 +587,7 @@
   }
 
   function scheduleRetry() {
+    if (awaitingKey) return;
     setConn('offline');
     // setConn, durum zaten "offline" ise metni GUNCELLEMEZ (bkz. esitlik kontrolu) -
     // ama her yeniden deneme farkli bir lastCloseInfo tasiyabilir, o yuzden burada

@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.Json;
+using Synx.Telemetry.Backend.Security;
 
 namespace Synx.Telemetry.Backend.Networking;
 
@@ -26,6 +28,13 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
 {
     private readonly HttpListener _listener = new();
     private readonly ConcurrentDictionary<Guid, WebSocket> _clients = new();
+    private readonly ConcurrentDictionary<Guid, bool> _clientIsLocal = new();
+
+    /// <summary>
+    /// Istege bagli parola korumasi (null ya da parola ayarsiz ise eski, korumasiz davranis).
+    /// Bu PC'den (loopback) gelen baglantilar parola SORMAZ.
+    /// </summary>
+    public AccessControl? Access { get; set; }
     private readonly List<Func<byte[]?>> _welcomeProviders = new();
     private readonly int _port;
     private CancellationTokenSource? _cts;
@@ -153,6 +162,20 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
                 return;
             }
 
+            // Dashboard'un "parola gerekli mi / dogru mu" kontrolu (parolayi degistirmez).
+            if (httpContext.Request.Url?.AbsolutePath == "/api/auth")
+            {
+                await WriteAuthAsync(httpContext, ct).ConfigureAwait(false);
+                return;
+            }
+
+            // Parolayi ayarlama/kaldirma: yalnizca bu PC'deki Desktop uygulamasi icin.
+            if (httpContext.Request.Url?.AbsolutePath == "/api/password")
+            {
+                await HandlePasswordAsync(httpContext, ct).ConfigureAwait(false);
+                return;
+            }
+
             // WebSocket yukseltmesi olmayan HER diger istek (ör. tarayicinin sayfayi
             // ilk yuklemesi) dashboard'un statik dosyalarina yonlendirilir - boylece
             // kullanici WebSocket VE dashboard icin TEK port kullanir.
@@ -167,6 +190,16 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
         if (!IsHandshakeAllowed(httpContext.Request))
         {
             httpContext.Response.StatusCode = (int)HttpStatusCode.Forbidden;
+            httpContext.Response.Close();
+            return;
+        }
+
+        // Parola ayarliysa (ve istemci bu PC degilse) dogru anahtar gerekir.
+        var isLocalRequest = IsLoopbackRequest(httpContext.Request);
+        var authStatus = TryAuthorize(httpContext.Request);
+        if (authStatus != 0)
+        {
+            httpContext.Response.StatusCode = authStatus;
             httpContext.Response.Close();
             return;
         }
@@ -194,6 +227,7 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
 
         var clientId = Guid.NewGuid();
         _clients[clientId] = socket;
+        _clientIsLocal[clientId] = isLocalRequest;
         Console.WriteLine($"[WS] Istemci baglandi ({clientId}). Toplam: {_clients.Count}");
 
         foreach (var provider in _welcomeProviders)
@@ -280,8 +314,155 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
         finally
         {
             _clients.TryRemove(clientId, out _);
+            _clientIsLocal.TryRemove(clientId, out _);
             socket.Dispose();
             Console.WriteLine($"[WS] Istemci ayrildi ({clientId}). Toplam: {_clients.Count}");
+        }
+    }
+
+    private static bool IsLoopbackRequest(HttpListenerRequest request) =>
+        request.RemoteEndPoint is { } ep && IPAddress.IsLoopback(ep.Address);
+
+    /// <summary>
+    /// 0 = izinli; aksi halde donulecek HTTP durum kodu (401 yanlis/eksik parola, 429 cok fazla deneme).
+    /// Anahtar "?key=" sorgu parametresindedir (tarayici WebSocket'i baslik gonderemez).
+    /// Bos anahtar basarisiz deneme SAYILMAZ: parola isteyen bir telefonun otomatik yeniden
+    /// baglanma denemeleri kendi kendini kilitlemesin.
+    /// </summary>
+    private int TryAuthorize(HttpListenerRequest request)
+    {
+        var access = Access;
+        if (access is null || !access.IsPasswordSet || IsLoopbackRequest(request))
+        {
+            return 0;
+        }
+
+        var clientKey = request.RemoteEndPoint?.Address.ToString() ?? "?";
+        if (access.IsBlocked(clientKey))
+        {
+            return (int)HttpStatusCode.TooManyRequests;
+        }
+
+        var key = request.QueryString["key"];
+        if (access.Verify(key))
+        {
+            access.ClearFailures(clientKey);
+            return 0;
+        }
+
+        if (!string.IsNullOrEmpty(key))
+        {
+            access.RegisterFailure(clientKey);
+        }
+
+        return (int)HttpStatusCode.Unauthorized;
+    }
+
+    /// <summary>Parola degistiginde/ayarlandiginda bu PC disindaki acik baglantilari dusurur; yeniden baglanirken parola istenir.</summary>
+    public void DisconnectRemoteClients()
+    {
+        foreach (var (id, socket) in _clients)
+        {
+            if (_clientIsLocal.TryGetValue(id, out var local) && local)
+            {
+                continue;
+            }
+
+            try
+            {
+                socket.Abort();
+            }
+            catch
+            {
+                // Zaten kapanmis olabilir.
+            }
+        }
+    }
+
+    private static async Task WriteJsonAsync(HttpListenerContext httpContext, int status, string json, CancellationToken ct)
+    {
+        httpContext.Response.ContentType = "application/json; charset=utf-8";
+        httpContext.Response.Headers["Cache-Control"] = "no-store";
+        httpContext.Response.StatusCode = status;
+        var bytes = Encoding.UTF8.GetBytes(json);
+        try
+        {
+            await httpContext.Response.OutputStream.WriteAsync(bytes, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Istemci baglantiyi kapattirdi - sessizce yoksay.
+        }
+        finally
+        {
+            httpContext.Response.Close();
+        }
+    }
+
+    private async Task WriteAuthAsync(HttpListenerContext httpContext, CancellationToken ct)
+    {
+        var required = Access?.IsPasswordSet ?? false;
+        var status = TryAuthorize(httpContext.Request);
+        var json = "{\"required\":" + (required ? "true" : "false")
+            + ",\"ok\":" + (status == 0 ? "true" : "false")
+            + ",\"blocked\":" + (status == (int)HttpStatusCode.TooManyRequests ? "true" : "false") + "}";
+        await WriteJsonAsync(httpContext, (int)HttpStatusCode.OK, json, ct).ConfigureAwait(false);
+    }
+
+    private async Task HandlePasswordAsync(HttpListenerContext httpContext, CancellationToken ct)
+    {
+        var request = httpContext.Request;
+        if (request.HttpMethod != "POST")
+        {
+            await WriteJsonAsync(httpContext, (int)HttpStatusCode.MethodNotAllowed, "{\"error\":\"POST only\"}", ct).ConfigureAwait(false);
+            return;
+        }
+
+        // Yalnizca bu PC'deki Desktop uygulamasinin ana sureci: loopback + Origin YOK (bir
+        // tarayici sayfasi her capraz-kaynak POST'a Origin ekler) + ozel baslik.
+        if (Access is null
+            || !IsLoopbackRequest(request)
+            || !string.IsNullOrEmpty(request.Headers["Origin"])
+            || request.Headers["X-Synx-Local"] != "1")
+        {
+            await WriteJsonAsync(httpContext, (int)HttpStatusCode.Forbidden, "{\"error\":\"forbidden\"}", ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (request.ContentLength64 is < 0 or > 1024)
+        {
+            await WriteJsonAsync(httpContext, (int)HttpStatusCode.RequestEntityTooLarge, "{\"error\":\"too large\"}", ct).ConfigureAwait(false);
+            return;
+        }
+
+        string? password;
+        try
+        {
+            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
+            using var doc = JsonDocument.Parse(await reader.ReadToEndAsync(ct).ConfigureAwait(false));
+            password = doc.RootElement.TryGetProperty("password", out var p) ? p.GetString() : null;
+        }
+        catch
+        {
+            await WriteJsonAsync(httpContext, (int)HttpStatusCode.BadRequest, "{\"error\":\"bad request\"}", ct).ConfigureAwait(false);
+            return;
+        }
+
+        switch (Access.SetPassword(password))
+        {
+            case SetPasswordResult.Ok:
+                DisconnectRemoteClients();
+                Console.WriteLine("[Auth] Parola korumasi: " + (Access.IsPasswordSet ? "ACIK" : "kapali"));
+                await WriteJsonAsync(httpContext, (int)HttpStatusCode.OK,
+                    "{\"required\":" + (Access.IsPasswordSet ? "true" : "false") + "}", ct).ConfigureAwait(false);
+                break;
+            case SetPasswordResult.Invalid:
+                await WriteJsonAsync(httpContext, (int)HttpStatusCode.BadRequest,
+                    "{\"error\":\"password must be " + AccessControl.MinPasswordLength + "-" + AccessControl.MaxPasswordLength + " characters\"}", ct).ConfigureAwait(false);
+                break;
+            default:
+                await WriteJsonAsync(httpContext, (int)HttpStatusCode.InternalServerError, "{\"error\":\"could not save\"}", ct).ConfigureAwait(false);
+                break;
         }
     }
 
