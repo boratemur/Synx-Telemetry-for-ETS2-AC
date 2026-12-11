@@ -63,6 +63,12 @@ Drive ekranında hız, vites, devir, pedal geçmişi (6 sn) ve Assetto Corsa iç
 
 QR kod okutamıyorsanız telefon tarayıcısına `http://<bilgisayar-IP>:8181` adresini elle yazabilirsiniz.
 
+### Bağlı cihazları görme
+
+**Telefonla Bağla** penceresindeki durum satırı yalnızca **uzak** cihazları sayar ("1 uzak cihaz bağlı"). Bu bilgisayarın kendi bağlantıları (uygulama penceresi, `localhost` ya da bu PC'nin kendi IP'sinden açılan tarayıcı) sayılmaz. Satıra tıklayınca cihaz listesi açılır: **ad** (ağdan çözülebiliyorsa cihaz adı, yoksa "iPhone", "Android (Pixel 8)" gibi tahmin), **tarayıcı**, **IP**, bulunabilirse **MAC adresi** ve ne zaman bağlandığı. "Bu bilgisayar" ayrı bir grupta gösterilir.
+
+> Cihaz türü ve tarayıcı, tarayıcının kendini tanıtma bilgisinden tahmin edilir. Adı ve MAC adresi yalnızca aynı yerel ağdaki cihazlar için ve ağ izin verirse bulunur. Telefonlar çoğu zaman rastgele (özel) bir MAC kullanır, yani gerçek donanım adresi görünmeyebilir.
+
 ### İsteğe bağlı parola
 
 Masaüstü uygulamasında pencerenin sağ altındaki **🔒 düğmesine** tıklayın (menüden de açılır: `Alt` tuşuna basın, **Bağlantı → Parola Ayarla...**) ve 4-64 karakterlik bir parola belirleyin. Koruma açıkken düğmenin üstündeki nokta yeşil yanar. Parola yalnızca özeti (PBKDF2) olarak bu bilgisayarda saklanır.
@@ -183,6 +189,12 @@ The Drive view shows speed, gear, RPM, a 6-second pedal history and, for Assetto
 3. The dashboard and Button Box open on the phone. The QR window shows the number of connected devices live.
 
 If you can't scan the code, type `http://<pc-ip>:8181` into the phone's browser.
+
+### Seeing connected devices
+
+The status line in the **Connect phone** window counts only **remote** devices ("1 remote device connected"). This PC's own connections (the app window, `localhost`, or a browser opened through this PC's own IP) are not counted. Click the line to open the device list: **name** (the device name if it can be resolved on your network, otherwise a guess such as "iPhone" or "Android (Pixel 8)"), **browser**, **IP**, the **MAC address** when it can be found, and when it connected. "This PC" is shown in its own group.
+
+> The device type and browser are guessed from the browser's user-agent string. The name and MAC address can only be found for devices on the same local network, and only if the network allows it. Phones often use a random (private) MAC, so the real hardware address may not show.
 
 ### Optional password
 

@@ -320,6 +320,12 @@ function getLanIp() {
 }
 
 /** http://<lan-ip>:8181/api/status adresinden bagli istemci sayisini okur, hata olursa null doner. */
+/** Bagli cihaz listesi (ad/IP/MAC) - yalnizca bu PC'den, backend'in /api/clients ucundan. */
+async function fetchDevices() {
+  const r = await backendRequest('GET', '/api/clients');
+  return r.status === 200 && Array.isArray(r.json) ? r.json : null;
+}
+
 function fetchConnectedClientCount(lanUrl) {
   return new Promise((resolve) => {
     const req = http.get(`${lanUrl}/api/status`, { timeout: 1500 }, (res) => {
@@ -344,7 +350,9 @@ function startMainStatusPolling() {
   if (mainStatusTimer) return;
   const tick = async () => {
     if (!mainWindow) return;
-    const count = await fetchConnectedClientCount(DASHBOARD_URL);
+    // Yalnizca UZAK cihazlar sayilir; bu bilgisayarin kendi baglantilari (bu pencere dahil) sayilmaz.
+    const devices = await fetchDevices();
+    const count = devices ? devices.filter((d) => !d.isThisPc).length : null;
     const auth = await backendRequest('GET', '/api/auth');
     mainWindow.webContents.send('synx:connect-status', { count, passwordRequired: !!(auth.json && auth.json.required) });
   };
@@ -476,7 +484,7 @@ async function openConnectWindow() {
 
   connectWindow = new BrowserWindow({
     width: 320,
-    height: 440,
+    height: 600,
     resizable: false,
     minimizable: false,
     maximizable: false,
@@ -491,8 +499,8 @@ async function openConnectWindow() {
 
   const tick = async () => {
     if (!connectWindow) return;
-    const count = await fetchConnectedClientCount(lanUrl);
-    updateConnectStatus(count);
+    const devices = await fetchDevices();
+    updateConnectStatus(devices ? devices.filter((d) => !d.isThisPc).length : null, devices);
   };
   connectStatusTimer = setInterval(tick, 2000);
   tick();
@@ -506,15 +514,19 @@ async function openConnectWindow() {
   });
 }
 
-function updateConnectStatus(count) {
+function updateConnectStatus(count, devices) {
   if (!connectWindow) return;
   const connected = typeof count === 'number' && count > 0;
-  const label = typeof count !== 'number' ? 'Sunucuya ulasilamiyor' : connected ? `${count} cihaz bagli` : 'Bagli cihaz yok';
+  const label = typeof count !== 'number' ? 'Sunucuya ulasilamiyor' : connected ? `${count} uzak cihaz bagli` : 'Bagli uzak cihaz yok';
+  // Ag kaynakli metinler (cihaz adi, User-Agent) koda gomulmeden once JSON olarak kacislanir;
+  // sayfa bunlari yalnizca textContent ile yazar.
+  const json = (v) => JSON.stringify(v).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   connectWindow.webContents
     .executeJavaScript(
       `(function(){
         var dot = document.getElementById('dot'), label = document.getElementById('label');
-        if (dot && label) { dot.className = 'dot ${connected ? 'on' : 'off'}'; label.textContent = ${JSON.stringify(label)}; }
+        if (dot && label) { dot.className = 'dot ${connected ? 'on' : 'off'}'; label.textContent = ${json(label)}; }
+        if (window.renderDevices) window.renderDevices(${json(devices || [])});
       })();`
     )
     .catch(() => {});
@@ -527,9 +539,9 @@ function connectScreenUrl(lanUrl, qrDataUrl) {
     <html><head><meta charset="utf-8"><title>Telefon Bagla</title>
     <style>
       html,body{height:100%;margin:0;background:#0a0a0a;color:#f2f2f2;
-        font-family:Segoe UI,system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
-      .box{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;text-align:center}
-      img{width:200px;height:200px;border-radius:8px;background:#fff;padding:10px}
+        font-family:Segoe UI,system-ui,sans-serif;display:flex;overflow-x:hidden}
+      .box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;text-align:center;margin:auto}
+      img{width:176px;height:176px;border-radius:8px;background:#fff;padding:10px}
       p{margin:0;font-size:12px;color:#8a8a8a}
       .url{font-size:13px;color:#e8e8e8;word-break:break-all}
       .status{display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 14px;border-radius:999px;
@@ -537,15 +549,60 @@ function connectScreenUrl(lanUrl, qrDataUrl) {
       .dot{width:8px;height:8px;border-radius:50%;flex:none}
       .dot.on{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
       .dot.off{background:#5a5a5a}
+      .status{cursor:pointer;user-select:none}
+      .status:hover{border-color:#3a3a3a}
+      #chev{color:#777;font-size:10px}
+      .box{width:100%;box-sizing:border-box}
+      .devs{width:100%;max-height:150px;overflow-y:auto;text-align:left;font-size:12px}
+      .devs .grp{margin:8px 0 4px;color:#777;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+      .devs .dev{padding:8px 10px;margin-bottom:6px;border:1px solid #2a2a2a;border-radius:8px;background:#141414}
+      .devs .nm{font-weight:600;color:#f2f2f2;word-break:break-all}
+      .devs .sub{color:#9a9a9a;font-size:11px;margin-top:2px;word-break:break-all}
+      .devs .empty{color:#777;padding:6px 2px}
     </style></head>
     <body>
       <div class="box">
         <img src="${qrDataUrl}" alt="QR">
         <p>Telefonunla bu QR'i tara veya adresi gir</p>
         <div class="url">${escape(lanUrl)}</div>
-        <div class="status"><span class="dot off" id="dot"></span><span id="label">Kontrol ediliyor...</span></div>
+        <div class="status" id="statusRow" role="button" tabindex="0" title="Cihaz ayrintilarini goster"><span class="dot off" id="dot"></span><span id="label">Kontrol ediliyor...</span><span id="chev">&#9662;</span></div>
+        <div class="devs" id="devs" hidden></div>
         <p style="font-size:11px;color:#777;margin:10px 0 0">Parola icin ana penceredeki kilit dugmesini kullan; ayarladiysan telefon bir kez parola sorar.</p>
       </div>
+      <script>
+        (function () {
+          var row = document.getElementById('statusRow'), box = document.getElementById('devs'),
+              chev = document.getElementById('chev'), open = false, last = [];
+          function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+          function ago(iso) {
+            var s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+            if (s < 60) return s + ' sn once';
+            if (s < 3600) return Math.round(s / 60) + ' dk once';
+            return Math.round(s / 3600) + ' sa once';
+          }
+          function render() {
+            box.textContent = '';
+            if (!last.length) { box.appendChild(el('div', 'empty', 'Bagli cihaz yok')); return; }
+            [['Uzak cihazlar', last.filter(function (d) { return !d.isThisPc; })],
+             ['Bu bilgisayar', last.filter(function (d) { return d.isThisPc; })]].forEach(function (g) {
+              if (!g[1].length) return;
+              box.appendChild(el('div', 'grp', g[0]));
+              g[1].forEach(function (d) {
+                var card = el('div', 'dev');
+                card.appendChild(el('div', 'nm', (d.isThisPc ? '\u{1F4BB} ' : '\u{1F4F1} ') + d.name));
+                card.appendChild(el('div', 'sub', [d.device, d.browser].filter(Boolean).join(' \u00b7 ')));
+                card.appendChild(el('div', 'sub', 'IP: ' + d.ip + (d.mac ? '   MAC: ' + d.mac : '')));
+                card.appendChild(el('div', 'sub', 'Baglandi: ' + ago(d.connectedAt)));
+                box.appendChild(card);
+              });
+            });
+          }
+          function toggle() { open = !open; box.hidden = !open; chev.textContent = open ? '\u25B4' : '\u25BE'; if (open) render(); }
+          row.onclick = toggle;
+          row.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+          window.renderDevices = function (list) { last = list || []; if (open) render(); };
+        })();
+      <\/script>
     </body></html>
   `)}`;
 }

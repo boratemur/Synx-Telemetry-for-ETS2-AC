@@ -36,7 +36,8 @@ public sealed class AccessControl
 
     public AccessControl(string? filePath = null)
     {
-        _path = filePath ?? Path.Combine(
+        // SYNX_ACCESS_FILE: parola dosyasinin yolunu degistirir (test / tasinabilir kurulum icin).
+        _path = filePath ?? Environment.GetEnvironmentVariable("SYNX_ACCESS_FILE") ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Synx Telemetry",
             "access.json");

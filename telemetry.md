@@ -38,7 +38,7 @@ bir IP / `localhost` / tek etiketli ad / `.local` olmasını ister (aksi halde `
 İstemci mesajı en fazla 256 KB olabilir. **İsteğe bağlı parola** ayarlıysa, bu PC'nin
 kendisi (loopback) dışındaki istemciler `ws://<host>:8181/?key=<parola>` ile bağlanmalıdır
 (yanlış/eksik anahtar `401`, çok fazla yanlış deneme `429`). Yardımcı uçlar:
-`GET /api/auth?key=…` → `{"required","ok","blocked"}`; `POST /api/password`
+`GET /api/auth?key=…` → `{"required","ok","blocked"}`; `GET /api/status` → `{"connectedClients","remoteClients"}` (`remoteClients` bu PC'nin kendi bağlantılarını saymaz); `GET /api/clients` (yalnızca bu PC'den, `Origin` olmadan, `X-Synx-Local: 1` ile) → her bağlantı için `{id,isThisPc,name,device,browser,ip,mac,connectedAt}` dizisi (hostname/MAC en iyi çabayla, `mac` yoksa `null`); `POST /api/password`
 (`{"password":"…"}`, boş = kaldır) yalnızca bu PC'den, `Origin` başlığı olmadan ve
 `X-Synx-Local: 1` başlığıyla çalışır. Parola ayarlanmamışsa hiçbiri davranışı değiştirmez.
 

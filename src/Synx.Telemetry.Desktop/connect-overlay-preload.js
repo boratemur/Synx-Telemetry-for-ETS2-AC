@@ -89,7 +89,7 @@ function injectConnectButton() {
     fab.title = typeof status?.count !== 'number'
       ? 'Telefonla Bagla'
       : connected
-        ? `Telefonla Bagla (${status.count} cihaz bagli)`
-        : 'Telefonla Bagla (bagli cihaz yok)';
+        ? `Telefonla Bagla (${status.count} uzak cihaz bagli)`
+        : 'Telefonla Bagla (uzak cihaz yok)';
   });
 }

@@ -29,6 +29,7 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
     private readonly HttpListener _listener = new();
     private readonly ConcurrentDictionary<Guid, WebSocket> _clients = new();
     private readonly ConcurrentDictionary<Guid, bool> _clientIsLocal = new();
+    private readonly ConcurrentDictionary<Guid, ClientInfo> _clientInfo = new();
 
     /// <summary>
     /// Istege bagli parola korumasi (null ya da parola ayarsiz ise eski, korumasiz davranis).
@@ -169,6 +170,13 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
                 return;
             }
 
+            // Bagli cihaz listesi (ad/IP/MAC): yalnizca bu PC'deki Desktop uygulamasi icin.
+            if (httpContext.Request.Url?.AbsolutePath == "/api/clients")
+            {
+                await WriteClientsAsync(httpContext, ct).ConfigureAwait(false);
+                return;
+            }
+
             // Parolayi ayarlama/kaldirma: yalnizca bu PC'deki Desktop uygulamasi icin.
             if (httpContext.Request.Url?.AbsolutePath == "/api/password")
             {
@@ -228,6 +236,11 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
         var clientId = Guid.NewGuid();
         _clients[clientId] = socket;
         _clientIsLocal[clientId] = isLocalRequest;
+        _clientInfo[clientId] = new ClientInfo(
+            clientId,
+            httpContext.Request.RemoteEndPoint?.Address ?? IPAddress.None,
+            httpContext.Request.UserAgent ?? string.Empty,
+            DateTime.UtcNow);
         Console.WriteLine($"[WS] Istemci baglandi ({clientId}). Toplam: {_clients.Count}");
 
         foreach (var provider in _welcomeProviders)
@@ -315,6 +328,7 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
         {
             _clients.TryRemove(clientId, out _);
             _clientIsLocal.TryRemove(clientId, out _);
+            _clientInfo.TryRemove(clientId, out _);
             socket.Dispose();
             Console.WriteLine($"[WS] Istemci ayrildi ({clientId}). Toplam: {_clients.Count}");
         }
@@ -409,6 +423,31 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
         await WriteJsonAsync(httpContext, (int)HttpStatusCode.OK, json, ct).ConfigureAwait(false);
     }
 
+    /// <summary>Bagli cihazlar: bu PC disindakiler "uzak". Yalnizca loopback + Origin YOK + ozel baslik.</summary>
+    private async Task WriteClientsAsync(HttpListenerContext httpContext, CancellationToken ct)
+    {
+        var request = httpContext.Request;
+        if (request.HttpMethod != "GET"
+            || !IsLoopbackRequest(request)
+            || !string.IsNullOrEmpty(request.Headers["Origin"])
+            || request.Headers["X-Synx-Local"] != "1")
+        {
+            await WriteJsonAsync(httpContext, (int)HttpStatusCode.Forbidden, "{\"error\":\"forbidden\"}", ct).ConfigureAwait(false);
+            return;
+        }
+
+        var live = _clients.Keys
+            .Select(id => _clientInfo.TryGetValue(id, out var info) ? info : null)
+            .Where(info => info is not null)
+            .Select(info => info!)
+            .ToList();
+        var bytes = await ClientDirectory.BuildJsonAsync(live, ct).ConfigureAwait(false);
+        await WriteJsonAsync(httpContext, (int)HttpStatusCode.OK, Encoding.UTF8.GetString(bytes), ct).ConfigureAwait(false);
+    }
+
+    private int CountRemoteClients() =>
+        _clients.Keys.Count(id => _clientInfo.TryGetValue(id, out var info) && !ClientDirectory.IsThisPc(info.Address));
+
     private async Task HandlePasswordAsync(HttpListenerContext httpContext, CancellationToken ct)
     {
         var request = httpContext.Request;
@@ -468,7 +507,7 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
 
     private async Task WriteStatusAsync(HttpListenerContext httpContext, CancellationToken ct)
     {
-        var json = "{\"connectedClients\":" + ConnectedClientCount + "}";
+        var json = "{\"connectedClients\":" + ConnectedClientCount + ",\"remoteClients\":" + CountRemoteClients() + "}";
         httpContext.Response.ContentType = "application/json; charset=utf-8";
         httpContext.Response.StatusCode = (int)HttpStatusCode.OK;
         var bytes = Encoding.UTF8.GetBytes(json);
