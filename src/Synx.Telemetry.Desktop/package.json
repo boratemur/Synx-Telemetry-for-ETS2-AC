@@ -1,6 +1,6 @@
 {
   "name": "synx-telemetry-desktop",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "private": true,
   "license": "MIT",
   "description": "Synx Telemetry Dashboard'u bagimsiz bir Windows masaustu penceresinde calistiran Electron sarmalayicisi",
