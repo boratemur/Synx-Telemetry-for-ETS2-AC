@@ -345,13 +345,15 @@ function startMainStatusPolling() {
   const tick = async () => {
     if (!mainWindow) return;
     const count = await fetchConnectedClientCount(DASHBOARD_URL);
-    mainWindow.webContents.send('synx:connect-status', { count });
+    const auth = await backendRequest('GET', '/api/auth');
+    mainWindow.webContents.send('synx:connect-status', { count, passwordRequired: !!(auth.json && auth.json.required) });
   };
   mainStatusTimer = setInterval(tick, 2500);
   tick();
 }
 
 ipcMain.on('synx:open-connect-window', () => openConnectWindow());
+ipcMain.on('synx:open-password-window', () => openPasswordWindow());
 
 // ---- Istege bagli parola (Baglanti > Parola Ayarla) -------------------------------------
 // Parola yalnizca backend'e (127.0.0.1) iletilir; backend tuzlu bir ozetini saklar. Bu PC
@@ -542,7 +544,7 @@ function connectScreenUrl(lanUrl, qrDataUrl) {
         <p>Telefonunla bu QR'i tara veya adresi gir</p>
         <div class="url">${escape(lanUrl)}</div>
         <div class="status"><span class="dot off" id="dot"></span><span id="label">Kontrol ediliyor...</span></div>
-        <p style="font-size:11px;color:#777;margin:10px 0 0">Parola ayarladiysan telefon bir kez parola sorar (Baglanti &gt; Parola Ayarla).</p>
+        <p style="font-size:11px;color:#777;margin:10px 0 0">Parola icin ana penceredeki kilit dugmesini kullan; ayarladiysan telefon bir kez parola sorar.</p>
       </div>
     </body></html>
   `)}`;

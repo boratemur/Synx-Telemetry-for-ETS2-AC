@@ -65,7 +65,7 @@ QR kod okutamıyorsanız telefon tarayıcısına `http://<bilgisayar-IP>:8181` a
 
 ### İsteğe bağlı parola
 
-Masaüstü uygulamasında **Bağlantı → Parola Ayarla...** menüsünden 4-64 karakterlik bir parola belirleyin. Parola yalnızca özeti (PBKDF2) olarak bu bilgisayarda saklanır.
+Masaüstü uygulamasında pencerenin sağ altındaki **🔒 düğmesine** tıklayın (menüden de açılır: `Alt` tuşuna basın, **Bağlantı → Parola Ayarla...**) ve 4-64 karakterlik bir parola belirleyin. Koruma açıkken düğmenin üstündeki nokta yeşil yanar. Parola yalnızca özeti (PBKDF2) olarak bu bilgisayarda saklanır.
 
 - Bu bilgisayardaki pencere parola **sormaz**. Telefon veya tablet bağlanırken bir kez parola sorar ve tarayıcıya kaydeder.
 - Parolayı ayarladığınızda bağlı telefonların bağlantısı kesilir, tekrar bağlanırken parolayı girerler.
@@ -186,7 +186,7 @@ If you can't scan the code, type `http://<pc-ip>:8181` into the phone's browser.
 
 ### Optional password
 
-In the desktop app, choose **Bağlantı → Parola Ayarla...** (Connection → Set password) and set a 4–64 character password. Only a salted hash (PBKDF2) is stored, on this PC.
+In the desktop app, click the **🔒 button** at the bottom right of the window (you can also press `Alt` and choose **Bağlantı → Parola Ayarla...**, i.e. Connection → Set password) and set a 4–64 character password. While protection is on, the dot on the button is green. Only a salted hash (PBKDF2) is stored, on this PC.
 
 - The window on this PC **never asks** for it. A phone or tablet asks once when connecting and remembers it in the browser.
 - Setting the password disconnects any connected phones; they enter it when they reconnect.
