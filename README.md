@@ -10,6 +10,8 @@
 
 # 🇹🇷 Türkçe
 
+![Synx Telemetry](docs/images/banner.tr.jpg)
+
 Synx Telemetry; **Assetto Corsa** ve **Euro Truck Simulator 2** telemetrisini saniyede 60 kez okuyup tarayıcıda canlı bir gösterge paneline aktarır. Aynı bağlantı üzerinden telefon veya tablettaki **Button Box** tuşlarını oyuna gerçek klavye tuşu olarak geri gönderir.
 
 ![Nasıl çalışır](docs/images/02-architecture.tr.svg)
@@ -136,6 +138,8 @@ npm run dist       # NSIS kurulum dosyası → dist\Synx Telemetry-Setup-<sürü
 ---
 
 # 🇬🇧 English
+
+![Synx Telemetry](docs/images/banner.en.jpg)
 
 Synx Telemetry reads **Assetto Corsa** and **Euro Truck Simulator 2** telemetry 60 times per second and streams it to a live dashboard in your browser. Over the same connection, **Button Box** taps from a phone or tablet are sent back and injected into the game as real keystrokes.
 
