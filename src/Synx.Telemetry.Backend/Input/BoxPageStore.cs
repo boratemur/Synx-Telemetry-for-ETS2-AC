@@ -35,16 +35,25 @@ public sealed class BoxPageStore
 
     public void ReplaceForSim(string sim, List<BoxPageRecord> pages)
     {
+        if (sim != "ac" && sim != "ets2")
+        {
+            return;
+        }
+
         lock (_lock)
         {
             _pages.RemoveAll(p => p.Sim == sim);
-            foreach (var p in pages)
+            foreach (var p in pages.Take(InputValidation.MaxPagesPerSim))
             {
-                if (string.IsNullOrWhiteSpace(p.Id) || string.IsNullOrWhiteSpace(p.Label))
+                if (!InputValidation.IsSafeId(p.Id) || string.IsNullOrWhiteSpace(p.Label))
                 {
                     continue;
                 }
-                _pages.Add(new BoxPageRecord { Id = p.Id, Sim = sim, Label = p.Label, Tiles = new List<string>(p.Tiles ?? new List<string>()) });
+                var tiles = (p.Tiles ?? new List<string>())
+                    .Where(InputValidation.IsSafeId)
+                    .Take(InputValidation.MaxTilesPerPage)
+                    .ToList();
+                _pages.Add(new BoxPageRecord { Id = p.Id, Sim = sim, Label = InputValidation.ClampLabel(p.Label), Tiles = tiles });
             }
             Save();
         }

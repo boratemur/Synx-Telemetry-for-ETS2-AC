@@ -51,6 +51,8 @@ Drive ekranında hız, vites, devir, pedal geçmişi (6 sn) ve Assetto Corsa iç
 
 > **Önemli (Windows UIPI):** Oyunu **Yönetici olarak** çalıştırıyorsanız Synx Telemetry'yi de Yönetici olarak çalıştırın. Aksi halde Button Box tuşları oyuna hiçbir hata vermeden ulaşmaz.
 
+> **Güvenlik:** Bağlantı için parola yoktur. Aynı ağdaki herkes Button Box'a erişip oyuna tuş gönderebilir. Yalnızca güvendiğiniz ağlarda (ev Wi-Fi'si) kullanın, halka açık Wi-Fi'de kullanmayın.
+
 ## 4. Telefon veya tablet bağlama
 
 ![Telefonla bağlan](docs/images/04-phone-connect.tr.svg)
@@ -160,6 +162,8 @@ Everything runs on a single port (`8181`): the telemetry stream, Button Box comm
 The Drive view shows speed, gear, RPM, a 6-second pedal history and, for Assetto Corsa, a car-status card (fuel, tyre temperature/pressure/wear, damage, TC/ABS/brake bias). The Drift tab shows slip angle and drift session summaries. 0–100, 100–200, 0–200 and quarter-mile times are measured automatically.
 
 > **Important (Windows UIPI):** if you run the game **as administrator**, run Synx Telemetry as administrator too. Otherwise Button Box keystrokes silently never reach the game.
+
+> **Security:** There is no password on the connection. Anyone on the same network can reach the Button Box and send keystrokes to your game. Use it only on networks you trust (home Wi-Fi), not on public Wi-Fi.
 
 ## 4. Connecting a phone or tablet
 

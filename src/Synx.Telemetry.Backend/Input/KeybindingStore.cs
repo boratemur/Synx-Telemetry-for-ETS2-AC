@@ -40,7 +40,7 @@ public sealed class KeybindingStore
     /// <summary>Yeni bir tus atar ve diske kaydeder. Gecersiz actionId/keyCode icin false doner.</summary>
     public bool Set(string actionId, string keyCode)
     {
-        if (!ActionCatalog.TryGet(actionId, out _) || string.IsNullOrWhiteSpace(keyCode))
+        if (!ActionCatalog.TryGet(actionId, out _) || !InputValidation.IsSafeKeyCode(keyCode))
         {
             return false;
         }

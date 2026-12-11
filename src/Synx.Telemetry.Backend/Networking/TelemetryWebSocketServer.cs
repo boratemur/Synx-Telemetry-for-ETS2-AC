@@ -91,6 +91,56 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
         }
     }
 
+    /// <summary>Tek bir istemci mesajinin ust siniri; en buyuk gercek mesaj (sayfa/yerlesim kaydi) bunun cok altindadir.</summary>
+    private const int MaxMessageBytes = 256 * 1024;
+
+    /// <summary>
+    /// Tarayici kaynakli WebSocket el sikismasini dogrular: (1) Host basligi bir IP, "localhost",
+    /// tek etiketli bir ag adi ya da ".local" olmali (DNS rebinding'e karsi); (2) varsa Origin'in
+    /// host'u istekteki host ile ayni ya da loopback olmali. Origin gondermeyen (tarayici olmayan)
+    /// istemciler gecer.
+    /// </summary>
+    private static bool IsHandshakeAllowed(HttpListenerRequest request)
+    {
+        var host = StripBrackets(request.Url?.Host ?? string.Empty);
+        if (!IsAcceptableHost(host))
+        {
+            return false;
+        }
+
+        var origin = request.Headers["Origin"];
+        if (string.IsNullOrEmpty(origin))
+        {
+            return true;
+        }
+
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var originUri))
+        {
+            return false; // "null" (ör. file://) dahil
+        }
+
+        var originHost = StripBrackets(originUri.Host);
+        return string.Equals(originHost, host, StringComparison.OrdinalIgnoreCase) || IsLoopbackHost(originHost);
+    }
+
+    private static string StripBrackets(string host) => host.Trim('[', ']');
+
+    private static bool IsLoopbackHost(string host) =>
+        host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+        || (IPAddress.TryParse(host, out var ip) && IPAddress.IsLoopback(ip));
+
+    private static bool IsAcceptableHost(string host)
+    {
+        if (host.Length == 0)
+        {
+            return false;
+        }
+
+        return IPAddress.TryParse(host, out _)
+            || !host.Contains('.')
+            || host.EndsWith(".local", StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task HandleClientAsync(HttpListenerContext httpContext, CancellationToken ct)
     {
         if (!httpContext.Request.IsWebSocketRequest)
@@ -107,6 +157,17 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
             // ilk yuklemesi) dashboard'un statik dosyalarina yonlendirilir - boylece
             // kullanici WebSocket VE dashboard icin TEK port kullanir.
             await StaticFileServer.ServeAsync(httpContext, ct).ConfigureAwait(false);
+            return;
+        }
+
+        // Baska bir web sitesinin (cross-site WebSocket hijacking) ya da DNS rebinding
+        // ile kandirilmis bir tarayici sayfasinin bu soketten tus gondermesini engeller.
+        // Dashboard'u bu sunucudan acan her cihaz (telefon, masaustu penceresi) ayni
+        // host'tan baglandigi icin etkilenmez.
+        if (!IsHandshakeAllowed(httpContext.Request))
+        {
+            httpContext.Response.StatusCode = (int)HttpStatusCode.Forbidden;
+            httpContext.Response.Close();
             return;
         }
 
@@ -163,6 +224,7 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
                 // kadar biriktiriyoruz.
                 using var messageStream = new MemoryStream();
                 WebSocketReceiveResult result;
+                var tooLarge = false;
                 do
                 {
                     result = await socket.ReceiveAsync(receiveBuffer, ct).ConfigureAwait(false);
@@ -171,7 +233,26 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
                         break;
                     }
                     messageStream.Write(receiveBuffer, 0, result.Count);
+                    if (messageStream.Length > MaxMessageBytes)
+                    {
+                        tooLarge = true;
+                        break;
+                    }
                 } while (!result.EndOfMessage);
+
+                if (tooLarge)
+                {
+                    try
+                    {
+                        // Bitmeyen mesaji biriktirmeyi birak; kapanis el sikismasini beklemeden kapat.
+                        await socket.CloseOutputAsync(WebSocketCloseStatus.MessageTooBig, "message too large", CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Soket zaten kopmus olabilir.
+                    }
+                    break;
+                }
 
                 if (result.MessageType == WebSocketMessageType.Close)
                 {

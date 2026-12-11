@@ -35,10 +35,13 @@ public sealed class CustomActionStore
     /// <summary>Yeni bir ozel kontrol olusturur/uzerine yazar. Gecersiz alanlar icin false doner.</summary>
     public bool Set(string actionId, string sim, string band, string label, string keyCode, string? pair = null, List<string>? steps = null, int? holdMs = null)
     {
-        if (string.IsNullOrWhiteSpace(actionId) || string.IsNullOrWhiteSpace(keyCode) || string.IsNullOrWhiteSpace(label))
+        if (!InputValidation.IsSafeId(actionId) || !InputValidation.IsSafeKeyCode(keyCode) || string.IsNullOrWhiteSpace(label))
         {
             return false;
         }
+
+        label = InputValidation.ClampLabel(label);
+        steps = InputValidation.SanitizeSteps(steps);
         if (sim != "ac" && sim != "ets2")
         {
             return false;
@@ -72,7 +75,7 @@ public sealed class CustomActionStore
     /// <summary>Var olan bir ozel kontrolun sadece tus atamasini gunceller ("rebind" icin).</summary>
     public bool SetKeyCode(string actionId, string keyCode)
     {
-        if (string.IsNullOrWhiteSpace(keyCode))
+        if (!InputValidation.IsSafeKeyCode(keyCode))
         {
             return false;
         }

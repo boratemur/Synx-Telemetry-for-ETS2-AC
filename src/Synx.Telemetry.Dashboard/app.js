@@ -928,7 +928,9 @@
     for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
     return null;
   }
-  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  // Sunucudan gelen kimlikler HTML ozniteliklerine yazildigindan yalnizca guvenli karakterlere izin verilir.
+  function safeId(s) { return typeof s === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(s); }
 
   function actionsFor(sim) {
     return everyAction().filter(function (a) { return a.sim === sim; }).map(function (a) {
@@ -949,10 +951,10 @@
   function keyChip(a) {
     if (!IS_DESKTOP) {
       return '<span class="keychip locked" title="Key rebinding is only available from the desktop app">' +
-        '<span data-key="' + a.id + '">' + keyLabel(a.key) + '</span></span>';
+        '<span data-key="' + a.id + '">' + esc(keyLabel(a.key)) + '</span></span>';
     }
     return '<span class="keychip" role="button" tabindex="0" data-rebind="' + a.id + '" title="Rebind">' +
-      '<span data-key="' + a.id + '">' + keyLabel(a.key) + '</span></span>';
+      '<span data-key="' + a.id + '">' + esc(keyLabel(a.key)) + '</span></span>';
   }
 
   var CROSS = '<svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -1105,7 +1107,7 @@
       var dots = a.steps.map(function (s, i) { return '<i' + (i <= at && at > 0 ? ' class="on"' : '') + '></i>'; }).join('');
       return T0 + ' class="tile tile-cycle' + (at > 0 ? ' on' : '') + '"' + TY + ' data-act="' + a.id + '" data-band="cycle">' +
         '<span class="tile-label">' + esc(a.label) + '</span>' +
-        '<span class="cyc-val" data-state="' + a.id + '">' + a.steps[at] + '</span>' +
+        '<span class="cyc-val" data-state="' + a.id + '">' + esc(a.steps[at]) + '</span>' +
         '<span class="cyc-dots" data-dots="' + a.id + '">' + dots + '</span>' +
         keyChip(a) + er(a.id, a.label) + T1;
     }).join('');
@@ -1212,9 +1214,9 @@
   }
   function applyBoxPages(list) {
     var bySim = { ac: [], ets2: [] };
-    (list || []).forEach(function (pg) {
+    (list || []).filter(function (pg) { return pg && safeId(pg.id); }).forEach(function (pg) {
       var sim = pg.sim === 'ets2' ? 'ets2' : 'ac';
-      bySim[sim].push({ id: pg.id, label: pg.label || pg.id, tiles: (pg.tiles || []).slice() });
+      bySim[sim].push({ id: pg.id, label: pg.label || pg.id, tiles: (pg.tiles || []).filter(safeId) });
     });
     boxPagesBySim = bySim;
     syncPageViews();
@@ -1284,13 +1286,13 @@
     if (fallbackSim) setView(fallbackSim + '-box');
   }
   function applyCustomActions(map) {
-    serverCustom = Object.keys(map || {}).map(function (id) {
+    serverCustom = Object.keys(map || {}).filter(safeId).map(function (id) {
       var v = map[id] || {};
       return {
         id: id,
         sim: (v.sim === 2 || v.sim === 'ets2') ? 'ets2' : 'ac',
         band: ['latching', 'momentary', 'stepper', 'cycle'].indexOf(v.band) >= 0 ? v.band : 'momentary',
-        pair: v.pair, steps: v.steps, hold: v.holdMs || undefined,
+        pair: v.pair, steps: Array.isArray(v.steps) ? v.steps.map(String) : v.steps, hold: v.holdMs || undefined,
         label: v.label || id,
         key: v.keyCode || '',
         custom: true, server: true

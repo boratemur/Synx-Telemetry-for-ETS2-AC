@@ -29,6 +29,12 @@ public sealed class BoxLayoutStore
 
     public void SetLabel(string actionId, string label)
     {
+        if (!InputValidation.IsSafeId(actionId))
+        {
+            return;
+        }
+
+        label = InputValidation.ClampLabel(label);
         lock (_lock)
         {
             _labels[actionId] = label;
@@ -38,6 +44,11 @@ public sealed class BoxLayoutStore
 
     public void SetHidden(string actionId, bool hidden)
     {
+        if (!InputValidation.IsSafeId(actionId))
+        {
+            return;
+        }
+
         lock (_lock)
         {
             if (hidden) _hidden.Add(actionId); else _hidden.Remove(actionId);

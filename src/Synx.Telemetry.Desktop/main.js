@@ -131,7 +131,12 @@ function createWindow() {
   // Dashboard disina cikan linkler (varsa) sistem tarayicisinda acilsin, pencere icinde degil.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (!url.startsWith(DASHBOARD_URL)) {
-      shell.openExternal(url);
+      // Yalnizca web baglantilari: file:, smb: ya da ozel protokol semalari acilmaz.
+      let protocol = '';
+      try { protocol = new URL(url).protocol; } catch { /* gecersiz URL */ }
+      if (protocol === 'http:' || protocol === 'https:') {
+        shell.openExternal(url);
+      }
       return { action: 'deny' };
     }
     return { action: 'allow' };
